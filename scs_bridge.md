@@ -3,14 +3,15 @@ The scs_bridge component allows EspHome to interface with BTicino/Legrand SCS bu
 You can find a more or less detailed documentation of the bus protocol [here](http://guidopic.altervista.org/alter/eibscsgt.html) thanks to [GuidoPic](http://guidopic.altervista.org/alter/chisiamo.html) which did all of the hard work. He also built different hardware and software [implementations](http://guidopic.altervista.org/alter/espscsgate.html) in order to integrate this bus into modern IoT environments but my work, beside the general protocol info he discovered, is not based on these implementations.
 
 Actual implementation uses 2 GPIO lines to receive and transmit (the bus itself is an asynchronous serial protocol implementation similar to KNX).
-Once a frame is correctly received it can be forwarded to HA (sample config below) or processed in place. I don't have the 'big picture' of the protocol itself so I've just trial-errored my devices in order to get them work with HA. I only have roller-shutters and 2-wires video-doorbell tho in my BTicino setup so there's not much knowledge I can share. The covers are discovered and exposed to HA automatically so you don't have to play with device addresses in configuration. 
-The scs_bridge component, when booting, will try to auto-discover all bus devices with a broadcast query. Not sure if this is working for every device but, in case it works, it will automatically instantiate the discovered ones (only covers right now..but I'm thinking about adding switches and lights with the info I got from GuidoPic)
-Still this implementation might be raw/unstable, so, when you boot your ESP, it doesn't know of any device until it broadcasts some message on the bus (by just using it the physical way). I'm tyding up things in order to better manage this behaviour but, if your covers are not appearing in HA try to reload the esphome integration for the node so it 'refreshes' the HA entities.
-In the last commit I've added support for statically configured covers (example below) so you can explicitly set some general covers configuration,  'stabilize' the discovery process and most important, set the time it takes for the cover to make a full run (by default my implementation uses 30 sec) so to have a better approximation of cover position.
+Once a frame is correctly received it can be forwarded to HA (sample config below) or processed in place. I don't have the 'big picture' of the protocol itself so I've just trial-errored my devices in order to get them work with HA. I only have roller-shutters and 2-wires video-doorbell tho in my BTicino setup so there's not much knowledge I can share. The covers are discovered and exposed to HA automatically so you don't have to play with device addresses in configuration.
+
+The scs_bridge component, when booting, will try to auto-discover all bus devices with a broadcast query. Not sure if this is working for every device but, in case it works, it will automatically instantiate the discovered ones (only covers and switches right now...lights need some more thinking/work)
+Still this implementation might be raw/unstable, so, when you boot your ESP, it doesn't know of any device until it broadcasts some message on the bus (by just using it the physical way). I'm tyding up things in order to better manage this behaviour but, if your devices are not appearing in HA try to reload the esphome integration for the node so it 'refreshes' the HA entities.
+There is now support for statically configured covers and switches (example below) so you can explicitly set some general device configuration,  'stabilize' the discovery process and most important, for covers, set the time it takes to make a full run (by default my implementation uses 30 sec) so to have a better approximation of cover position.
 
 # Sample config
 This is a basic yaml file for your esp node configuration. This will provide HA connection and expose a service (here named 'esphome.scs_bridge_scs_send') so you can send 'raw' frames to the bus. Received frames are also pushed back to HA through an event (here named 'esphome.scs_frame') containing the received frame. You can easily customize this behaviour by substuting any.
-Also, as stated, the scs_bridge is able to detect covers and the config file shows an example of a 'statically' configured one.
+The 'cover:' and 'switch:' lines are needed for the component to correctly compile (I'm still trying to understand how to automatically link in the needed components without explicitly setting it in .yaml). This config will provide a 'full auto discovery' behaviour
 ```yaml
 substitutions:
   device_name: scs-bridge
@@ -43,7 +44,7 @@ scs_bridge:
   id: my_bridge
   rx_pin: GPIO4
   tx_pin: GPIO5
-  scs_cover_name: '${device_name}_' # the discovered device hex addr will be added to this to set cover name
+  device_name_template: '${device_name}_' # the discovered device hex addr will be added to this to set the entity name
   on_frame_received:
     - homeassistant.event:
         event: esphome.scs_frame
@@ -51,11 +52,23 @@ scs_bridge:
           payload: !lambda 'return payload;'
 
 cover:
+
+switch:
+
+```
+Once you know your devices address you can statically declare them. This way you can better customize the entity behaviour and add all of the EspHome goodies.
+```yaml
+cover:
   - platform: scs_bridge
     name: '${device_name}_61'
     address: 0x61 # place the scs device bus address here
     max_duration: 21s # this is the full run time of the cover in order to estimate current position
     # you can add all of the standard cover config params here
+
+switch:
+  - platform: scs_bridge
+    name: '${device_name}_10'
+    address: 0x10 # place the scs device bus address here
 
 ```
 # Known Issues
