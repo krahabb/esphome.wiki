@@ -8,6 +8,9 @@ esphome:
   platform: ESP8266
   board: esp01_1m
 
+logger:
+  baud_rate: 0 # Free up uart from logging
+
 wifi:
   # any wifi config
 
