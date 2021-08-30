@@ -11,7 +11,7 @@ There is now support for statically configured covers and switches (example belo
 
 # Sample config
 This is a basic yaml file for your esp node configuration. This will provide HA connection and expose a service (here named 'esphome.scs_bridge_scs_send') so you can send 'raw' frames to the bus. Received frames are also pushed back to HA through an event (here named 'esphome.scs_frame') containing the received frame. You can easily customize this behaviour by substuting any.
-The 'cover:' and 'switch:' lines are needed for the component to correctly compile (I'm still trying to understand how to automatically link in the needed components without explicitly setting it in .yaml). This config will provide a 'full auto discovery' behaviour
+This config will provide a 'full auto discovery' behaviour
 ```yaml
 substitutions:
   device_name: scs-bridge
@@ -33,10 +33,13 @@ api:
       variables:
         payload: string
         repeat: int
+        acknowledge: bool
       then:
         - scs_bridge.send:
             payload: !lambda 'return payload;'
             repeat: !lambda 'return repeat;'
+            acknowledge: !lambda 'return acknowledge;'
+
 ota:
   password: !secret ota_password
 
@@ -50,10 +53,6 @@ scs_bridge:
         event: esphome.scs_frame
         data:
           payload: !lambda 'return payload;'
-
-cover:
-
-switch:
 
 ```
 Once you know your devices address you can statically declare them. This way you can better customize the entity behaviour and add all of the EspHome goodies.
@@ -72,4 +71,5 @@ switch:
 
 ```
 # Known Issues
-Actual implementation, when sending a raw frame, doesn't check for collision and/or acknowledge on the bus so it is still 'very optimistic'. I'm sorry for this and looking to implement a full featured collision/acknowledge detection in code. Keep in touch!
+I've implemented the acknowledge behaviour so, if a command is sent and doesn't rececive an ACK from the physical device, the node will try to resend the frame.
+Also, in this release, there's a 'collision detect' logic which will restart a frame send operation should it recognize the bus is busy while sending. These 2 features are not fully tested i.e. I've just tested they work when there is no collision and with proper acknowledge received. So this code should at least work not worse than the previous
