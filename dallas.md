@@ -3,7 +3,7 @@ My own implementation of the dallas component features an 'auto-discovery' of Da
 Here is a minimal yaml snippet in order to use it (add it together with all the basic configuration stuff for esphome):
 
 ```yaml
-dallas:
+m3_dallas:
   - pin: GPIO2
     auto_setup_sensors: true
 ```
@@ -11,7 +11,7 @@ dallas:
 There are a couple of optional configurations you can use to refine the node behaviour like this:
 
 ```yaml
-dallas:
+m3_dallas:
   - pin: GPIO2
     auto_setup_sensors: true
     resolution: 11 # from 9 to 12 bits
